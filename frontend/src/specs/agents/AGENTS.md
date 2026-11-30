@@ -30,3 +30,5 @@ El historial disponible usa asuntos generales, sin una convención consistente. 
 ## Seguridad y configuración
 
 Guarde los secretos en el archivo ignorado `backend/.env`; nunca incluya credenciales ni datos de producción en el repositorio. Use una base de datos independiente para pruebas al definir `E2E_DATABASE_URL` y no dirija pruebas o experimentos de migración al entorno de producción.
+
+En cada cambio aplique la [guía de seguridad](../skills/Seguridad_Wapiti_Skill.md): cabeceras (`app/cabeceras.py` y `vite.config.ts`), documentación de la API apagada (`ENABLE_API_DOCS`), límite de intentos (`app/limites.py`), invalidación de sesiones (`session_version`) y duración del token (`ACCESS_TOKEN_MINUTES`, 30 por defecto). Ejecute `python tests/e2e_seguridad.py` al cambiar el backend. Wapiti sólo se ejecuta cuando se pida, con respaldo y datos ficticios; registre los resultados en `docs/seguridad_wapiti.md`.

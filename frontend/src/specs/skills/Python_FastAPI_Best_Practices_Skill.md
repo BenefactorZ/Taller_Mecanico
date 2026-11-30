@@ -94,6 +94,12 @@ Taller_Mecanico/
 - Variables de entorno.
 - Validación de permisos.
 - Sanitización de entradas.
+- Límite de intentos (`app/limites.py`) en todo endpoint que verifique contraseñas, códigos o secretos.
+- Subir `session_version` al cambiar credenciales; el cierre de sesión invalida los tokens en el servidor.
+- Token de 30 minutos por defecto (`ACCESS_TOKEN_MINUTES`).
+- Cabeceras de seguridad en todas las respuestas (`app/cabeceras.py`).
+- Documentación de la API apagada salvo `ENABLE_API_DOCS=true` en desarrollo.
+- Revisar cada cambio con la [guía de seguridad y Wapiti](Seguridad_Wapiti_Skill.md).
 
 ## Logging
 - Logging estructurado.

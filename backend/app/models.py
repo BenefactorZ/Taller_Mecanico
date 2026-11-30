@@ -36,6 +36,8 @@ class User(Base):
     # Borrado lógico (status.id): al eliminar una cuenta también se desactiva (is_active), que es lo que revisa el acceso
     bin_status: Mapped[int] = mapped_column(ForeignKey("status.id"), nullable=False, default=STATUS_ACTIVO, server_default=text("1"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    # Versión de sesión: viaja en el token. Al subirla (cambio de contraseña o cierre de sesión) los tokens anteriores dejan de servir
+    session_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
 
     @property
     def role_name(self) -> str | None:
@@ -51,6 +53,7 @@ class PasswordResetCode(Base):
     code_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))  # fallos al escribirlo
 
 
 class RoleDefinition(Base):

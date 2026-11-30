@@ -18,6 +18,7 @@ Leer las fuentes que correspondan al cambio antes de editar código:
 | Área | Documento | Cuándo aplicarlo |
 | --- | --- | --- |
 | Reglas del repositorio | [AGENTS.md](../agents/AGENTS.md) | Siempre: estructura, comandos, pruebas y seguridad. |
+| Seguridad y Wapiti | [Guía de seguridad](../skills/Seguridad_Wapiti_Skill.md) y [registro de hallazgos](../../../../docs/seguridad_wapiti.md) | Siempre que cambie código o configuración: reglas, verificación y pruebas de Wapiti a repetir. |
 | Backend | [Python/FastAPI](../skills/Python_FastAPI_Best_Practices_Skill.md) | FastAPI, SQLAlchemy, SQL Server, seguridad, API o pruebas. |
 | Frontend general | [Skill_Vue.md](../frontend/Skill_Vue.md) | Patrones de Vue 3, TypeScript y composición de componentes. |
 | Documentación backend | [Guía backend](../documentacion/backend/documentacion-backend.md) | Cambios documentales de API, servicios o datos. |
@@ -40,6 +41,8 @@ Invocar explícitamente con `$orquestador` antes o junto con una solicitud del p
 6. No exponer secretos, datos personales ni credenciales en código, documentación o salidas de prueba.
 7. No usar la base de datos real para pruebas. Las migraciones deben ser aditivas, idempotentes y ejecutarse sólo cuando se soliciten.
 8. Actualizar la documentación relacionada únicamente cuando el comportamiento entregado cambie.
+9. Revisar la seguridad en cada cambio de código o configuración con la [guía de seguridad](../skills/Seguridad_Wapiti_Skill.md); ningún cambio puede retirar cabeceras, límites de intentos, invalidación de sesiones ni volver a publicar la documentación.
+10. Ejecutar Wapiti sólo cuando la persona usuaria lo pida (ataca la aplicación): contra esta aplicación, con respaldo y datos ficticios. Si no se ejecuta, indicar qué pruebas quedan pendientes.
 
 ## Flujo de trabajo
 
@@ -67,6 +70,7 @@ Invocar explícitamente con `$orquestador` antes o junto con una solicitud del p
 - Compilar el frontend con `npm run build` cuando cambie TypeScript o Vue.
 - Verificar que una URL directa no eluda autenticación ni autorización.
 - Revisar que la documentación, rutas y enlaces modificados sigan siendo coherentes.
+- Hacer la revisión de seguridad: reglas afectadas, `python tests/e2e_seguridad.py` si cambia el backend y las pruebas de Wapiti que corresponda repetir.
 
 ## Entrega
 
@@ -75,6 +79,7 @@ La respuesta final debe indicar, de forma breve:
 - qué se hizo y las decisiones relevantes;
 - cómo probarlo;
 - qué se verificó y con qué comandos o evidencias;
+- **revisión de seguridad**: reglas revisadas (o «no aplica» y por qué), pruebas de Wapiti ejecutadas y pendientes;
 - riesgos o pendientes reales.
 
 ## Seguimiento
@@ -85,6 +90,7 @@ La respuesta final debe indicar, de forma breve:
 | Diseño | Archivos, contratos y riesgos definidos | Pendiente |
 | Ejecución | Cambio limitado al alcance | Pendiente |
 | Validación | Pruebas y controles aplicables ejecutados | Pendiente |
+| Seguridad | Reglas revisadas y pruebas de Wapiti ejecutadas o declaradas pendientes | Pendiente |
 | Entrega | Documentación y resumen actualizados cuando corresponda | Pendiente |
 
 
