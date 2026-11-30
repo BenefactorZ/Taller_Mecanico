@@ -7,7 +7,8 @@ from sqlalchemy import Engine, inspect, text
 # tabla -> (columna, definición SQL con el tipo y si admite nulos). `bin_status` nace en 1 (activo).
 COLUMNAS_NUEVAS: dict[str, list[tuple[str, str]]] = {
     "role_definitions": [("bin_status", "INT NOT NULL DEFAULT 1"), ("es_sistema", "{BOOL} NOT NULL DEFAULT 0")],
-    "users": [("role_definition_id", "INT NULL"), ("bin_status", "INT NOT NULL DEFAULT 1")],
+    "users": [("role_definition_id", "INT NULL"), ("bin_status", "INT NOT NULL DEFAULT 1"), ("session_version", "INT NOT NULL DEFAULT 0")],
+    "password_reset_codes": [("attempts", "INT NOT NULL DEFAULT 0")],
     # El cliente ahora tiene teléfono y correo por separado; `contacto` se conserva (es la clave de unicidad histórica)
     "customers": [("telefono", "VARCHAR(15) NULL"), ("correo", "VARCHAR(254) NULL")],
     "talleres": [

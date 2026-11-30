@@ -18,8 +18,8 @@ Aplicación web para la gestión de un taller mecánico. Está hecha la **capa d
 
 | Funcionalidad | Detalle |
 | --- | --- |
-| Inicio de sesión | Correo y contraseña, con JWT válido por `ACCESS_TOKEN_MINUTES` (60 min por defecto). Las cuentas inactivas no pueden ingresar. |
-| Recuperación de contraseña | Asistente de 3 pasos: correo → código de 6 dígitos → nueva contraseña. El código se guarda con hash, caduca (`RESET_CODE_MINUTES`) y sólo se usa una vez. Permite reenviar el código. |
+| Inicio de sesión | Correo y contraseña, con JWT válido por `ACCESS_TOKEN_MINUTES` (30 min por defecto). Las cuentas inactivas no pueden ingresar. Tras 5 fallos la cuenta se bloquea 15 minutos. |
+| Recuperación de contraseña | Asistente de 3 pasos: correo → código de 6 dígitos → nueva contraseña. El código se guarda con hash, caduca (`RESET_CODE_MINUTES`), se anula tras 5 fallos y sólo se usa una vez; sólo vale el último pedido. Al cambiar la contraseña se cierran las sesiones abiertas. |
 | Envío del código | Por SMTP si está configurado; en desarrollo (sin `SMTP_HOST`) el código se imprime en la consola del backend. |
 | Control de acceso por rol (RBAC) | La API valida el rol en cada endpoint protegido; el SPA además protege las rutas. Cambiar la URL no concede permisos. |
 | Administrador inicial | Se crea automáticamente al arrancar la API a partir de `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` (sólo si no existe). |
@@ -64,13 +64,12 @@ Aplicación web para la gestión de un taller mecánico. Está hecha la **capa d
 - Cambio de contraseña desde el perfil y cambio obligatorio en el primer ingreso.
 
 **Calidad y seguridad**
-- Pruebas automatizadas: hay siete pruebas de punta a punta del backend en `backend/tests/` (Clientes, roles y talleres, permisos, empleados, administración de talleres, administración de clientes y vehículos, y migración del esquema). Faltan pruebas del resto del backend (login y recuperación), unitarias por patrón y del frontend.
+- Pruebas automatizadas: hay ocho pruebas de punta a punta del backend en `backend/tests/` (Clientes, roles y talleres, permisos, empleados, administración de talleres, administración de clientes y vehículos, migración del esquema y seguridad). Faltan pruebas unitarias por patrón y del frontend.
+- Seguridad: guardar la sesión en una cookie `HttpOnly` con protección CSRF y limitar el registro público por dirección.
 - **El catálogo de códigos postales descargado es de octubre de 2017**: faltarán los códigos creados después. Hay que reimportar uno actualizado (ver *Catálogo de códigos postales*).
 - La subida de fotos lee el cuerpo completo antes de validar si no declara `Content-Length`; en producción conviene limitar el tamaño del cuerpo en el servidor web.
-- Límite de intentos en inicio de sesión y en la verificación del código de recuperación.
 - Migraciones con Alembic: hoy `create_all` crea tablas nuevas y `app/migraciones.py` sólo agrega las columnas que faltan en roles, talleres y clientes al arrancar (idempotente, sin borrar ni cambiar datos); cualquier otro cambio de esquema requiere una migración real.
 - Reemplazar `@app.on_event("startup")` (obsoleto) por `lifespan` en FastAPI.
-- Orígenes CORS configurables por variable de entorno (hoy están fijos en `main.py`).
 - División del bundle del frontend (el JS principal pesa ~670 kB).
 
 **Repositorio**
@@ -174,8 +173,14 @@ Copie `backend/.env.example` a `backend/.env` y complete los valores:
 | --- | --- |
 | `DATABASE_URL` | Cadena de conexión de SQLAlchemy (ver abajo). |
 | `JWT_SECRET` | Secreto largo y aleatorio para firmar los tokens (mínimo 32 caracteres). |
-| `ACCESS_TOKEN_MINUTES` | Duración de la sesión. Por defecto, 60. |
+| `ACCESS_TOKEN_MINUTES` | Duración de la sesión en minutos, de 5 a 240. Por defecto, 30. |
 | `RESET_CODE_MINUTES` | Vigencia del código de recuperación. Por defecto, 15. |
+| `ENABLE_API_DOCS` | `true` publica `/docs`, `/redoc` y `/openapi.json`. Por defecto, `false`. |
+| `LOGIN_MAX_ATTEMPTS`, `LOGIN_MAX_ATTEMPTS_IP` | Fallos de inicio de sesión por cuenta (5) y por dirección (30) antes de bloquear. |
+| `RESET_CODE_MAX_ATTEMPTS` | Fallos admitidos por código de recuperación (5). |
+| `RESET_MAX_REQUESTS`, `RESET_MAX_REQUESTS_IP` | Códigos que se pueden pedir por cuenta (3) y por dirección (20). |
+| `LOCKOUT_MINUTES` | Duración del bloqueo y de la ventana de conteo (15). |
+| `CORS_ORIGINS` | Orígenes adicionales permitidos, separados por comas (p. ej. la dirección pública del frontend). |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Servidor de correo. Si `SMTP_HOST` queda vacío, el código se muestra en la consola del backend. |
 | `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | Administrador que se crea en el primer arranque. |
 
@@ -203,7 +208,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-Al arrancar se crean las tablas nuevas, se siembran los estatus (`status`: 1 activo, 2 eliminado), se agregan las columnas que falten en `role_definitions` y `talleres` (`app/migraciones.py`; no borra ni modifica datos) y, si no existe, se crea el administrador inicial. La documentación interactiva queda en http://localhost:8000/docs.
+Al arrancar se crean las tablas nuevas, se siembran los estatus (`status`: 1 activo, 2 eliminado), se agregan las columnas que falten (`app/migraciones.py`; no borra datos) y, si no existe, se crea el administrador inicial. La documentación interactiva está **apagada**; para desarrollo, ponga `ENABLE_API_DOCS=true` y abra http://localhost:8000/docs. Al publicar la API, arránquela sin `--reload` y con `--no-server-header`.
 
 > Las fotos de los talleres se guardan en `backend/uploads/` (o en la carpeta de la variable opcional `UPLOADS_DIR`). Hay que incluirla en los respaldos.
 
@@ -229,9 +234,9 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:5173. Si la API usa otro puerto, cree `frontend/.env.local` con `VITE_API_URL=http://localhost:PUERTO/api`. Los orígenes permitidos por CORS son `localhost` y `127.0.0.1` en los puertos 5173 y 5174.
+Abra http://localhost:5173. Si la API usa otro puerto, cree `frontend/.env.local` con `VITE_API_URL=http://localhost:PUERTO/api`. Los orígenes permitidos por CORS son `localhost` y `127.0.0.1` en los puertos 5173 y 5174, más los de `CORS_ORIGINS`.
 
-Para generar la versión de producción: `npm run build` (resultado en `frontend/dist`).
+Para generar la versión de producción: `npm run build` (resultado en `frontend/dist`) y sírvala con `npx serve -s dist -l 5174`. La compilación crea `dist/serve.json` con las cabeceras de seguridad; su `Content-Security-Policy` sólo permite la API indicada en `VITE_API_URL` **al compilar**, así que si cambia la dirección hay que volver a compilar.
 
 ---
 
@@ -263,6 +268,7 @@ Para generar la versión de producción: `npm run build` (resultado en `frontend
 | --- | --- | --- | --- |
 | POST | `/api/auth/login` | Público | ✅ |
 | GET | `/api/auth/me` | Autenticado | ✅ |
+| POST | `/api/auth/logout` | Autenticado | ✅ invalida todos los tokens de la cuenta (`204`) |
 | POST | `/api/auth/recovery` | Público | ✅ |
 | POST | `/api/auth/recovery/verify` | Público | ✅ |
 | POST | `/api/auth/recovery/reset` | Público | ✅ |
@@ -334,6 +340,13 @@ Estas claves están reservadas: no se pueden usar al crear roles personalizados.
 - La recuperación responde igual exista o no el correo, para no revelar qué cuentas están registradas.
 - Validación de datos en cliente y servidor (correo, longitud de contraseña, formato de clave de rol).
 - Las credenciales del administrador inicial sólo viven en `backend/.env`, que está en `.gitignore`; nunca se exponen al frontend.
+- **Límite de intentos** en inicio de sesión y recuperación (respuesta `429` con `Retry-After`). La tabla `limites_intentos` guarda huellas, no correos ni direcciones.
+- **Sesiones revocables:** cerrar sesión o cambiar la contraseña invalida los tokens emitidos antes.
+- **Cabeceras de seguridad** en la API (`app/cabeceras.py`) y en el frontend publicado (`dist/serve.json`).
+- Documentación de la API apagada por defecto.
+- Cada cambio se revisa con la [guía de seguridad y Wapiti](frontend/src/specs/skills/Seguridad_Wapiti_Skill.md); los hallazgos están en [`docs/seguridad_wapiti.md`](docs/seguridad_wapiti.md).
+
+Al actualizar una instalación anterior: respalde la base, reinicie la API (agrega `users.session_version`, `password_reset_codes.attempts` y `limites_intentos`) y vuelva a ingresar.
 
 > **Importante:** no comparta el contenido de `backend/.env`. Si una contraseña o el `JWT_SECRET` se expusieron, cámbielos. Al cambiar `JWT_SECRET`, todas las sesiones activas quedan invalidadas.
 

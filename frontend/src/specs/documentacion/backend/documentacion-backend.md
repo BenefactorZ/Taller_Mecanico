@@ -17,4 +17,6 @@ especializandose en las tecnologías FastAPI, Python, SQLAlchemy y SQL Server.
 - Escribir docstrings claros y concisos para funciones, clases y métodos.
 - Configurar metadatos y etiquetas de documentación para endpoints y modelos.
 - Matener la documentación actualizada y reflejar los cambios en el código.
+- Documentar los cambios de seguridad (variables, respuestas 401/429, migraciones) en `README.md` y los hallazgos de Wapiti en `docs/seguridad_wapiti.md`.
+- No incluir tokens, contraseñas ni datos personales en la documentación o las evidencias.
 

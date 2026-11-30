@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
+import { api } from '../api'
 import { auth } from '../auth'
 import { MODULES, visible } from '../modules'
 import { etiquetaRol, tienePermiso } from '../types'
@@ -21,7 +22,11 @@ const verVehiculos = can('vehiculos.consultar') || can('vehiculos.registrar')
 const roleLabel = etiquetaRol(user)
 const initials = user.full_name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
 const upcoming = MODULES.filter((module) => module.status !== 'activo' && visible(user, module))
-function logout() { auth.clear(); router.push('/ingresar') }
+/** Avisa al servidor para que invalide el token; la sesión local se cierra aunque no haya conexión. */
+async function logout() {
+  try { await api('/auth/logout', { method: 'POST' }) } catch { /* sin conexión o token ya vencido */ }
+  auth.clear(); router.push('/ingresar')
+}
 </script>
 
 <template>

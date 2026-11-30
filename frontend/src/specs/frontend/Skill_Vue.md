@@ -49,3 +49,11 @@ web modernas, seguras, escalables y mantenibles.
 - Mantener los componentes simples.
 - Respetar la estructura existente del proyecto.
 - Escribir codigo legible y mantenible.
+
+## Seguridad
+- No usar `v-html` ni `innerHTML` con datos.
+- Declarar en la CSP (`vite.config.ts`) todo origen externo nuevo; sin scripts en línea ni `eval`.
+- Cerrar la sesion llamando a `POST /auth/logout` antes de borrar los datos locales.
+- Mostrar el mensaje del servidor cuando responda 429 (demasiados intentos).
+- Publicar con `npx serve -s dist` para que se apliquen las cabeceras de `dist/serve.json`.
+- Revisar cada cambio con la [guía de seguridad y Wapiti](../skills/Seguridad_Wapiti_Skill.md).

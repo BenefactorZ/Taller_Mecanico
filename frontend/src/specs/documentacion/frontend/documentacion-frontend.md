@@ -17,6 +17,7 @@ especializandose en las tecnologias Vue 3, vite, Vuetify 3 y TypeScript.
 - Ocupa la herramineta VitePress y TypeDoc para la documentacion de los servicios y componentes del frontend.
 - Para documentar Vue 3, Vuetify 3 y TypeScript, se deben seguir las mejores prácticas de documentación de software.
 - La documentación debe ser clara, concisa y fácil de entender.
+- Documentar los cambios que afecten la CSP o la forma de publicar el frontend, y registrar los hallazgos de Wapiti en `docs/seguridad_wapiti.md`.
 
 ## Reglas VitePress
 - Validacion Previa de la documentacion mediante VitePress y TypeDoc.
